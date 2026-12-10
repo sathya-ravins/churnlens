@@ -1,0 +1,29 @@
+id: 5
+slug: churnlens
+title: "End-to-End MLOps: Customer Churn Prediction Platform"
+domain: "Data science / MLOps"
+cloud: "AWS (SageMaker or ECS, S3, ECR) or Azure ML"
+pitch: "A churn model that turns predictions into a contact list that fits a fixed retention budget, with weekly drift reports written in plain English."
+local: "MLflow tracking server and registry locally, FastAPI serving, DuckDB features."
+logins: ["AWS or Azure account"]
+style:
+  name: "Trading terminal"
+  framework: "HTMX + FastAPI + Jinja templates"
+  notes: "Amber on near-black, dense monospace tables, keyboard shortcuts, no animations. Every number right-aligned."
+stack:
+  - {name: "scikit-learn", area: ml, why: "Pipelines keep preprocessing and model together so serving matches training."}
+  - {name: "LightGBM", area: ml, why: "Strong on tabular data, fast on CPU, handles missing values."}
+  - {name: "Optuna", area: ml, why: "Efficient hyperparameter search with pruning, capped trials to protect the Mac."}
+  - {name: "MLflow", area: mlops, why: "Tracks runs, stores models in a registry with stages, standard in industry."}
+  - {name: "Evidently", area: mlops, why: "Computes data and prediction drift statistics."}
+  - {name: "pandera", area: data, why: "Schema checks fail the pipeline on bad input data."}
+  - {name: "FastAPI + HTMX", area: serving, why: "One Python service for API and UI; HTMX gives interactivity without a JS build."}
+  - {name: "OR-Tools", area: ml, why: "Solves the budget-constrained selection exactly."}
+  - {name: "SHAP", area: ml, why: "Per-customer explanations of why the model flags them."}
+unique:
+  - {name: "Budgeted retention planner", what: "Combines churn probability, customer value and offer cost into a knapsack optimisation: given a budget, which customers to contact for the highest expected saved revenue.", why: "Most churn demos stop at a probability; this answers the business question."}
+  - {name: "Plain-English drift memo", what: "Drift statistics are turned into a short weekly memo by deterministic templates (no LLM), with the top shifted features and suggested action.", why: "Stakeholders act on sentences, not on dashboards of p-values."}
+milestones: ["Data validation", "Baseline and LightGBM model", "MLflow tracking and registry", "Serving API", "Retention planner", "Drift job and memo", "CI evaluation gate"]
+concepts: ["Train/serve skew", "Class imbalance and PR-AUC", "Model registry", "Data drift vs concept drift", "Knapsack optimisation"]
+interview: ["Why PR-AUC over accuracy here?", "How do you know when to retrain?", "What does the gate in CI check?"]
+risks: ["Public churn datasets are small and synthetic: say so"]
