@@ -21,3 +21,5 @@ data/interim/
 *.ckpt
 *.pt
 .DS_Store
+mlflow.db
+data/current/

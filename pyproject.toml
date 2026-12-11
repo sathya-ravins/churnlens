@@ -1,0 +1,64 @@
+[project]
+name = "churnlens"
+version = "0.1.0"
+description = "Churn model, budgeted retention planner and plain-English drift memos."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "evidently>=0.7.23",
+  "fastapi>=0.165",
+  "jinja2>=3.1.6",
+  "lightgbm>=4.7",
+  "mlflow>=3.18",
+  "optuna>=5.1",
+  "ortools>=9.15",
+  "pandas>=2.3,<3",
+  "pandera>=0.36",
+  "python-multipart>=0.0.34",
+  "scikit-learn>=1.9.1",
+  "shap>=0.54.1",
+  "uvicorn>=0.55",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.29",
+  "mypy>=2.4",
+  "pandas-stubs>=2.3,<3",
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+  "pytest-xdist>=3.8",
+  "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+# Resolve only releases at least a week old, so a compromised or broken upload
+# has time to be yanked before it reaches the lock file.
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT"]
+
+[tool.mypy]
+files = ["src", "tests", "tools"]
+mypy_path = "src"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+fail_under = 80
+
+[[tool.mypy.overrides]]
+# These libraries ship without type information.
+module = ["sklearn.*", "shap.*", "ortools.*", "evidently.*", "mlflow.*"]
+ignore_missing_imports = true

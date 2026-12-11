@@ -27,11 +27,18 @@ jobs:
       - if: hashFiles('pyproject.toml') != ''
         run: uv sync --frozen --all-extras
       - if: hashFiles('pyproject.toml') != ''
+        name: download the public dataset (checksum pinned)
+        run: uv run python tools/fetch_data.py
+        env:
+          PYTHONPATH: src
+      - if: hashFiles('pyproject.toml') != ''
         run: |
           uv run ruff check .
           uv run ruff format --check .
-          uv run mypy src
+          uv run mypy
           uv run pytest --cov --cov-report=term
+        env:
+          MLFLOW_DISABLE_AGENT_HINT: "1"
 
       # Node (runs only when the repo has a package.json)
       - if: hashFiles('package.json') != ''
