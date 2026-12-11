@@ -7,8 +7,11 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim-bookworm
-# LightGBM links against the GNU OpenMP runtime, which slim images leave out.
+# LightGBM links against the GNU OpenMP runtime, which slim images leave out. The
+# upgrade pulls Debian security fixes released after the base image was built; without
+# it trivy finds 16 fixable HIGH CVEs (util-linux, glibc, zlib, zstd, PAM).
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install --no-install-recommends -y libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
