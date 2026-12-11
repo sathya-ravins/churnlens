@@ -20,6 +20,13 @@ stack:
   - {name: "FastAPI + HTMX", area: serving, why: "One Python service for API and UI; HTMX gives interactivity without a JS build."}
   - {name: "OR-Tools", area: ml, why: "Solves the budget-constrained selection exactly."}
   - {name: "SHAP", area: ml, why: "Per-customer explanations of why the model flags them."}
+  - {name: "pandas 2.3", area: data, why: "DataFrames for every step; held below 3.0 because Evidently 0.7.23 imports a pandas internal that 3.0 removed."}
+  - {name: "pyarrow", area: data, why: "Writes the training rows to Parquet so the drift job compares against exactly what the model was fitted on."}
+  - {name: "Jinja2 + uvicorn", area: serving, why: "Server-side templates for the terminal pages and the ASGI server that runs FastAPI."}
+  - {name: "htmx 2.0.11 (vendored)", area: serving, why: "Swaps table rows and plan results in place without a JavaScript build; served from the app so the page needs no CDN."}
+  - {name: "psycopg 3", area: mlops, why: "PostgreSQL driver for MLflow's store on RDS in the AWS design."}
+  - {name: "boto3", area: mlops, why: "MLflow needs it to read and write artifacts in S3; the service also fetches the customer book through it."}
+  - {name: "Terraform (AWS provider 6)", area: infra, why: "App Runner, RDS, S3, ECR, KMS and a budget, validated offline only."}
 unique:
   - {name: "Budgeted retention planner", what: "Combines churn probability, customer value and offer cost into a knapsack optimisation: given a budget, which customers to contact for the highest expected saved revenue.", why: "Most churn demos stop at a probability; this answers the business question."}
   - {name: "Plain-English drift memo", what: "Drift statistics are turned into a short weekly memo by deterministic templates (no LLM), with the top shifted features and suggested action.", why: "Stakeholders act on sentences, not on dashboards of p-values."}
@@ -27,3 +34,47 @@ milestones: ["Data validation", "Baseline and LightGBM model", "MLflow tracking 
 concepts: ["Train/serve skew", "Class imbalance and PR-AUC", "Model registry", "Data drift vs concept drift", "Knapsack optimisation"]
 interview: ["Why PR-AUC over accuracy here?", "How do you know when to retrain?", "What does the gate in CI check?"]
 risks: ["Public churn datasets are small and synthetic: say so"]
+walkthrough:
+  overview: "A Python package in src/churnlens with one module per stage. data.py loads and validates the customer table; model.py defines the two scikit-learn pipelines and the Optuna search; train.py logs both to MLflow and registers the champion; serving.py is the FastAPI app with the HTMX pages; explain.py turns SHAP values into per-column reasons; planner.py is the budgeted knapsack; drift.py runs Evidently and writes the memo; gate.py is the CI evaluation gate. tools/ holds scripts that produce data or results (download, synthetic weeks, plan comparison). infra/ is the AWS design in Terraform, validated but not applied."
+  files:
+    - path: src/churnlens/data.py
+      explanation: "Renames the source columns to snake_case once, converts the blank TotalCharges of first-month customers to missing, and validates with pandera. Column checks cover types, allowed category values, id format and uniqueness; two frame-level checks cover billing: total charges may be missing only when tenure is 0, and may not be far above tenure x monthly price. strict=True rejects unexpected columns."
+      key_lines:
+        - "labelled_schema = customer_schema.add_columns(...): training and scoring share one schema, so a batch the API accepts is exactly the shape the model was trained on."
+        - "validate(frame, lazy=True) collects every failure instead of stopping at the first, which is what the API returns as a 422."
+    - path: src/churnlens/model.py
+      explanation: "split_customers makes a stratified 60/20/20 split. Both pipelines start with the same ColumnTransformer (fixed one-hot categories, zero-fill for total charges); the baseline adds scaling and logistic regression, the other LightGBM. tune_lightgbm fits the preprocessor once, runs Optuna's TPE sampler with a median pruner, early-stops each trial on validation PR-AUC, then refits the best settings on train + valid with the early-stopped tree count."
+      key_lines:
+        - "_pruning_callback reports validation average precision to Optuna every 25 trees and raises TrialPruned when the trial is below the median of earlier trials at that step."
+        - "No class weights: the planner multiplies probabilities by money, so they must stay calibrated. The Brier score is tracked to watch this."
+    - path: src/churnlens/train.py
+      explanation: "Runs each candidate in its own MLflow run: parameters, validation and test metrics, the fitted pipeline (with a signature and predict_proba as the pyfunc method) and the training rows as Parquet. The candidate with the higher validation PR-AUC is registered and gets the champion alias. tracking_uri_from_env builds a PostgreSQL URI from separate variables in AWS."
+      key_lines:
+        - "Selection uses validation PR-AUC of models fitted on train only; the test split is only reported."
+        - "SKOPS_TRUSTED_TYPES: MLflow saves scikit-learn models with skops, which refuses to load classes it was not told about, such as LightGBM's Booster."
+    - path: src/churnlens/explain.py
+      explanation: "Picks TreeExplainer for LightGBM and LinearExplainer (with a background sample) for the baseline. SHAP returns one value per one-hot column; contributions() sums them per source column, so a reason reads 'contract: Month-to-month' instead of five dummy columns."
+      key_lines:
+        - "The test checks SHAP's additivity: log-odds minus the summed contributions is the same constant for every customer."
+    - path: src/churnlens/serving.py
+      explanation: "create_app takes an already-loaded model and book so tests can build it without MLflow. The book is scored once at start-up. /api/score validates a JSON batch with the pandera schema and returns probability plus top reasons; / ranks the book and returns only the table rows to HTMX requests; /customers/{id} gives the SHAP breakdown; /planner and /api/plan run the knapsack; /planner.csv downloads the contact list; /drift shows the latest memo."
+    - path: src/churnlens/planner.py
+      explanation: "customer_economics computes offer cost (contact cost + discount x monthly x months) and expected saving (P(churn) x save rate x monthly x horizon). plan_contacts drops customers whose expected net is not positive, converts money to cents and solves the 0/1 knapsack with OR-Tools branch and bound under a time limit, reporting whether the answer is proven optimal. plan_by_risk is the comparison rule."
+      key_lines:
+        - "The offer cost is certain (everyone contacted takes the discount) but the saving is only expected; that asymmetry is why ranking by risk alone is not the best plan."
+    - path: src/churnlens/drift.py
+      explanation: "measure_drift adds the model's predicted probability as a column, runs Evidently's DataDriftPreset on reference (training rows) vs current, and reads each ValueDrift metric's method, score and threshold. describe_change writes how a column moved. recommend applies four rules (retrain on a PR-AUC drop over 0.05, investigate on prediction drift or 30% of inputs drifted, watch on any drift, else no action), and write_memo fills fixed sentence templates."
+      key_lines:
+        - "_is_drifted: Evidently uses p-values on small samples (drift when low) and distances on large ones (drift when high)."
+        - "The labelled comparison uses the champion's held-out test PR-AUC from MLflow. The first version used PR-AUC on the training rows, which is in-sample, and told every week to retrain."
+    - path: src/churnlens/gate.py
+      explanation: "Retrains into a temporary MLflow store and checks the champion's test PR-AUC, Brier score and lift over a random ranking against eval/baseline.json, whose floors come from the recorded logistic baseline. Exits 1 on any failure, which fails the CI job."
+    - path: infra/service.tf and infra/database.tf
+      explanation: "App Runner runs the image from ECR with a read-only role on the bucket and reaches RDS PostgreSQL through a VPC connector; security groups allow Postgres only from the connector, and the connector's other egress is HTTPS to S3 through a gateway endpoint. The database password is managed by RDS in Secrets Manager and injected as one variable."
+results:
+  - {metric: "Test PR-AUC, LightGBM champion (40 Optuna trials, 13 pruned)", value: "0.668 (logistic baseline 0.650, random 0.265); ROC-AUC 0.842 vs 0.843; Brier 0.137 for both", source: "docs/results/training.md"}
+  - {metric: "CI evaluation gate on GitHub's Linux runner (20 trials)", value: "test PR-AUC 0.6666, Brier 0.1358, lift 2.51; all checks pass", source: "CI run, 2026-12-11"}
+  - {metric: "Knapsack vs highest-risk-first, 1,409 test customers, default terms", value: "0 to 7% more expected net saving across budgets of $250 to $40,000; all solves optimal in under 0.03 s", source: "docs/results/planner.md"}
+  - {metric: "Drift memos on three synthetic weeks", value: "unchanged week: no action; fibre price +15%: monthly_charges flagged (0.202 vs 0.1), watch; 40% of contracts to month-to-month: contract flagged (0.139), watch", source: "docs/results/drift.md"}
+  - {metric: "Tests and coverage", value: "66 passed, 92% of lines", source: "local pytest run, 2026-12-11"}
+  - {metric: "Terraform", value: "fmt, validate, tflint and trivy clean after two fixes (open HTTPS egress, RDS logs off); not applied", source: "local run 2026-12-11 and CI terraform workflow"}
