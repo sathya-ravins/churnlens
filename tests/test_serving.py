@@ -140,3 +140,40 @@ def test_contributions_add_up_to_the_models_log_odds(
     # log-odds, so their difference must be the same for every customer.
     base = log_odds - contributions.sum(axis=1).to_numpy()
     assert base.std() == pytest.approx(0, abs=1e-6)
+
+
+def test_plan_api_beats_or_matches_the_risk_rule(client: TestClient) -> None:
+    response = client.post("/api/plan", json={"budget": 2000})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["optimised"]["spend"] <= 2000
+    assert body["by_risk"]["spend"] <= 2000
+    assert body["optimised"]["expected_net"] >= body["by_risk"]["expected_net"]
+    assert len(body["customer_ids"]) == body["optimised"]["contacts"]
+
+
+def test_plan_api_rejects_impossible_terms(client: TestClient) -> None:
+    response = client.post("/api/plan", json={"save_rate": 2})
+
+    assert response.status_code == 422
+
+
+def test_planner_page_and_htmx_update(client: TestClient) -> None:
+    page = client.get("/planner")
+    update = client.post("/planner", data={"budget": "500", "save_rate": "0.4"})
+
+    assert "RETENTION PLANNER" in page.text
+    assert "KNAPSACK" in update.text
+    assert "<html" not in update.text
+    assert "budget=500.0" in update.text
+
+
+def test_contact_list_downloads_as_csv(client: TestClient) -> None:
+    response = client.get("/planner.csv", params={"budget": 300})
+
+    assert response.headers["content-type"].startswith("text/csv")
+    lines = response.text.strip().splitlines()
+    assert lines[0].startswith("customer_id,churn_probability")
+    spend = sum(float(line.split(",")[3]) for line in lines[1:])
+    assert spend <= 300

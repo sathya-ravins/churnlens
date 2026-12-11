@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Planner · churnlens{% endblock %}
+{% block main %}
+<section class="split">
+  <div class="pane">
+    <h1>RETENTION PLANNER <span class="dim">who to contact within a fixed budget</span></h1>
+    <form class="filters terms" hx-post="/planner" hx-target="#plan" hx-trigger="submit, change delay:300ms">
+      <label for="budget">BUDGET $</label>
+      <input id="budget" name="budget" type="number" min="0" step="100" value="{{ terms.budget|int }}">
+      <label for="discount">DISCOUNT</label>
+      <input id="discount" name="discount" type="number" min="0" max="1" step="0.05" value="{{ terms.discount }}">
+      <label for="discount_months">FOR MONTHS</label>
+      <input id="discount_months" name="discount_months" type="number" min="0" max="24" value="{{ terms.discount_months }}">
+      <label for="contact_cost">CONTACT $</label>
+      <input id="contact_cost" name="contact_cost" type="number" min="0" step="0.5" value="{{ terms.contact_cost }}">
+      <label for="save_rate">SAVE RATE</label>
+      <input id="save_rate" name="save_rate" type="number" min="0" max="1" step="0.05" value="{{ terms.save_rate }}">
+      <label for="horizon_months">HORIZON MO</label>
+      <input id="horizon_months" name="horizon_months" type="number" min="1" max="60" value="{{ terms.horizon_months }}">
+      <button type="submit">SOLVE</button>
+    </form>
+    <p class="dim">Save rate: share of would-be churners the offer keeps. Everyone contacted takes the discount, so
+      the offer cost is certain and the saving is only expected.</p>
+    <div id="plan" aria-live="polite">
+      {% include "_plan.html" %}
+    </div>
+  </div>
+  <aside class="pane">
+    <h2>HOW IT CHOOSES</h2>
+    <p>Expected saving = P(churn) × save rate × monthly × horizon.</p>
+    <p>Offer cost = contact + discount × monthly × months.</p>
+    <p>Customers with a negative expected net are dropped. The rest form a 0/1 knapsack:
+      maximise total expected net, total offer cost ≤ budget, solved exactly with OR-Tools branch and bound.</p>
+    <p>BY RISK is the usual rule for comparison: highest P(churn) first until the budget runs out.</p>
+  </aside>
+</section>
+{% endblock %}

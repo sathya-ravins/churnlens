@@ -10,12 +10,13 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 import mlflow
 import pandas as pd
 import pandera.errors
-from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Form, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -23,6 +24,7 @@ from sklearn.pipeline import Pipeline
 
 from churnlens.data import DEFAULT_RAW_PATH, ID_COLUMN, customer_schema, parse_raw
 from churnlens.explain import Explainer, Reason
+from churnlens.planner import OfferTerms, Plan, plan_by_risk, plan_contacts
 from churnlens.train import CHAMPION, DEFAULT_TRACKING_URI, MODEL_NAME, champion_uri
 
 PACKAGE_DIR = Path(__file__).parent
@@ -49,6 +51,47 @@ class ScoredBook:
 
 class ScoreRequest(BaseModel):
     customers: list[dict[str, Any]]
+
+
+class PlanRequest(BaseModel):
+    budget: float = 5000.0
+    discount: float = 0.20
+    discount_months: int = 3
+    contact_cost: float = 2.0
+    save_rate: float = 0.30
+    horizon_months: int = 12
+
+    def terms(self) -> OfferTerms:
+        try:
+            return OfferTerms(**self.model_dump())
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+
+
+class PlanSummary(BaseModel):
+    contacts: int
+    candidates: int
+    spend: float
+    expected_saved: float
+    expected_net: float
+    optimal: bool
+
+    @classmethod
+    def of(cls, plan: Plan) -> "PlanSummary":
+        return cls(
+            contacts=len(plan.contacts),
+            candidates=plan.candidates,
+            spend=round(plan.spend, 2),
+            expected_saved=round(plan.expected_saved, 2),
+            expected_net=round(plan.expected_net, 2),
+            optimal=plan.optimal,
+        )
+
+
+class PlanResponse(BaseModel):
+    optimised: PlanSummary
+    by_risk: PlanSummary
+    customer_ids: list[str]
 
 
 class ReasonOut(BaseModel):
@@ -154,6 +197,51 @@ def create_app(model: Pipeline, book: pd.DataFrame, model_label: str) -> FastAPI
                 "contributions": ordered,
             },
         )
+
+    def run_plans(request: PlanRequest) -> tuple[OfferTerms, Plan, Plan]:
+        terms = request.terms()
+        book_rows = scored.customers.reset_index(drop=True)
+        probability = scored.churn_probability.reset_index(drop=True)
+        return (
+            terms,
+            plan_contacts(book_rows, probability, terms),
+            plan_by_risk(book_rows, probability, terms),
+        )
+
+    @app.post("/api/plan")
+    def plan_api(request: PlanRequest) -> PlanResponse:
+        _, optimised, by_risk = run_plans(request)
+        return PlanResponse(
+            optimised=PlanSummary.of(optimised),
+            by_risk=PlanSummary.of(by_risk),
+            customer_ids=optimised.contacts[ID_COLUMN].tolist(),
+        )
+
+    @app.get("/planner.csv", response_class=PlainTextResponse)
+    def plan_csv(request: Annotated[PlanRequest, Query()]) -> PlainTextResponse:
+        _, optimised, _ = run_plans(request)
+        body = optimised.contacts.round(4).to_csv(index=False)
+        headers = {"Content-Disposition": 'attachment; filename="contact-list.csv"'}
+        return PlainTextResponse(body, media_type="text/csv", headers=headers)
+
+    def plan_context(request: PlanRequest) -> dict[str, Any]:
+        terms, optimised, by_risk = run_plans(request)
+        return {
+            "terms": terms,
+            "csv_query": urlencode(request.model_dump()),
+            "plan": optimised,
+            "by_risk": by_risk,
+            "contacts": optimised.contacts.head(200),
+            "model_label": model_label,
+        }
+
+    @app.get("/planner", response_class=HTMLResponse)
+    def planner_page(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(request, "planner.html", plan_context(PlanRequest()))
+
+    @app.post("/planner", response_class=HTMLResponse)
+    def planner_update(request: Request, form: Annotated[PlanRequest, Form()]) -> HTMLResponse:
+        return templates.TemplateResponse(request, "_plan.html", plan_context(form))
 
     return app
 

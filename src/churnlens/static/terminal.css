@@ -60,6 +60,8 @@ select, input, button {
   font: inherit; padding: 2px var(--space-1);
 }
 button { cursor: pointer; font-weight: 700; }
+.terms input { width: 8ch; }
+.summary { margin-bottom: var(--space-2); }
 
 .grid { width: 100%; border-collapse: collapse; }
 .grid th, .grid td { padding: 2px var(--space-2); border-bottom: 1px solid var(--rule); white-space: nowrap; }

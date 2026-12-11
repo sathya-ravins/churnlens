@@ -1,0 +1,50 @@
+<table class="grid compact summary">
+  <thead>
+    <tr>
+      <th scope="col">RULE</th>
+      <th scope="col" class="num">CONTACTS</th>
+      <th scope="col" class="num">SPEND $</th>
+      <th scope="col" class="num">EXP SAVED $</th>
+      <th scope="col" class="num">EXP NET $</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for name, result in [("KNAPSACK" ~ ("" if plan.optimal else " (time limit)"), plan), ("BY RISK", by_risk)] %}
+    <tr>
+      <td>{{ name }}</td>
+      <td class="num">{{ "{:,}".format(result.contacts|length) }}</td>
+      <td class="num">{{ "{:,.2f}".format(result.spend) }}</td>
+      <td class="num">{{ "{:,.2f}".format(result.expected_saved) }}</td>
+      <td class="num {% if result.expected_net < 0 %}hot{% endif %}">{{ "{:,.2f}".format(result.expected_net) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="dim">{{ "{:,}".format(plan.candidates) }} customers have a positive expected net. Showing the first {{ contacts|length }} contacts by expected net.
+  <a href="/planner.csv?{{ csv_query }}" download>Download the full contact list (CSV)</a></p>
+<table class="grid compact" data-keys="rows">
+  <thead>
+    <tr>
+      <th scope="col" class="num">#</th>
+      <th scope="col">CUSTOMER</th>
+      <th scope="col" class="num">P(CHURN)</th>
+      <th scope="col" class="num">MONTHLY $</th>
+      <th scope="col" class="num">OFFER $</th>
+      <th scope="col" class="num">EXP NET $</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for _, row in contacts.iterrows() %}
+    <tr tabindex="0">
+      <td class="num">{{ loop.index }}</td>
+      <td>{{ row.customer_id }}</td>
+      <td class="num">{{ "%.3f"|format(row.churn_probability) }}</td>
+      <td class="num">{{ "%.2f"|format(row.monthly_charges) }}</td>
+      <td class="num">{{ "%.2f"|format(row.offer_cost) }}</td>
+      <td class="num">{{ "%.2f"|format(row.expected_net) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="dim">Nobody is worth contacting on these terms.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
