@@ -1,0 +1,7 @@
+{
+  "source": "docs/results/training-2026-12-11.json",
+  "note": "Floors come from the logistic regression baseline on the test split (PR-AUC 0.650, Brier 0.137), loosened by 0.01 for run-to-run and platform differences in LightGBM.",
+  "min_test_pr_auc": 0.64,
+  "max_test_brier": 0.147,
+  "min_lift_over_churn_rate": 2.0
+}

@@ -39,6 +39,12 @@ jobs:
           uv run pytest --cov --cov-report=term
         env:
           MLFLOW_DISABLE_AGENT_HINT: "1"
+      - if: hashFiles('pyproject.toml') != ''
+        name: evaluation gate (champion vs eval/baseline.json)
+        run: uv run python -m churnlens.gate --trials 20
+        env:
+          PYTHONPATH: src
+          MLFLOW_DISABLE_AGENT_HINT: "1"
 
       # Node (runs only when the repo has a package.json)
       - if: hashFiles('package.json') != ''

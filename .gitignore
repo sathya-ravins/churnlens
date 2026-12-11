@@ -24,3 +24,4 @@ data/interim/
 mlflow.db
 data/current/
 .claude/
+reports/
