@@ -1,0 +1,32 @@
+{
+  "trained_at": "2026-12-11T03:00:37+00:00",
+  "rows": 7043,
+  "champion": "lightgbm-optuna",
+  "champion_version": "1",
+  "candidates": [
+    {
+      "name": "logistic-baseline",
+      "run_id": "da601cee38404927a3d21923f688ef73",
+      "model_uri": "models:/m-b33325f26a6f411f86ea9f71c3a7b318",
+      "valid_pr_auc": 0.651713852798966,
+      "test": {
+        "pr_auc": 0.6495407468174184,
+        "roc_auc": 0.8431669637551991,
+        "brier": 0.13659701081401351,
+        "churn_rate": 0.2654364797728886
+      }
+    },
+    {
+      "name": "lightgbm-optuna",
+      "run_id": "fc2bd9818c30469e947b6f7d52990a81",
+      "model_uri": "models:/m-f5596a8556e045098ba9c6e537f3809c",
+      "valid_pr_auc": 0.6798775658074663,
+      "test": {
+        "pr_auc": 0.6676055187430905,
+        "roc_auc": 0.8422317807228292,
+        "brier": 0.13736851119002408,
+        "churn_rate": 0.2654364797728886
+      }
+    }
+  ]
+}

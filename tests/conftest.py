@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from churnlens.data import DEFAULT_RAW_PATH, load_customers
+from churnlens.train import TrainingReport, train_and_register
 
 RAW_ROW = {
     "customerID": "7590-VHVEG",
@@ -51,3 +52,20 @@ def customers() -> pd.DataFrame:
     if not path.exists():
         pytest.skip("run `make data` to download the dataset")
     return load_customers(path)
+
+
+@pytest.fixture(scope="session")
+def trained_registry(
+    customers: pd.DataFrame, tmp_path_factory: pytest.TempPathFactory
+) -> TrainingReport:
+    """Train once per test session into a throwaway MLflow store.
+
+    Training sets MLflow's global tracking URI, so later tests read this store too.
+    """
+    folder = tmp_path_factory.mktemp("mlflow")
+    return train_and_register(
+        customers,
+        tracking_uri=f"sqlite:///{folder / 'mlflow.db'}",
+        n_trials=2,
+        artifact_location=(folder / "artifacts").as_uri(),
+    )
