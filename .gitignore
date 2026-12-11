@@ -23,3 +23,4 @@ data/interim/
 .DS_Store
 mlflow.db
 data/current/
+.claude/

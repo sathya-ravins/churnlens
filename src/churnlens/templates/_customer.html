@@ -1,0 +1,16 @@
+<h2>{{ customer.customer_id }} <span class="dim">P(CHURN)</span> <span class="num {% if probability >= 0.5 %}hot{% endif %}">{{ "%.3f"|format(probability) }}</span></h2>
+<p class="dim">Contribution to the model's log-odds of churn (SHAP). Positive values push risk up.</p>
+<table class="grid compact">
+  <thead>
+    <tr><th scope="col">FEATURE</th><th scope="col">VALUE</th><th scope="col" class="num">LOG-ODDS</th></tr>
+  </thead>
+  <tbody>
+    {% for feature, contribution in contributions.items() %}
+    <tr>
+      <td>{{ feature }}</td>
+      <td>{{ customer[feature] }}</td>
+      <td class="num {% if contribution > 0 %}hot{% else %}cool{% endif %}">{{ "%+.3f"|format(contribution) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

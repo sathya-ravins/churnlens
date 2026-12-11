@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Book · churnlens{% endblock %}
+{% block main %}
+<section class="split">
+  <div class="pane">
+    <h1>CUSTOMER BOOK <span class="dim">ranked by churn probability</span></h1>
+    <dl class="stats">
+      <div><dt>CUSTOMERS</dt><dd class="num">{{ "{:,}".format(book_size) }}</dd></div>
+      <div><dt>MEAN P(CHURN)</dt><dd class="num">{{ "%.3f"|format(mean_probability) }}</dd></div>
+    </dl>
+    <form class="filters" hx-get="/" hx-target="#book-rows" hx-trigger="change" hx-push-url="true">
+      <label for="contract">CONTRACT</label>
+      <select id="contract" name="contract">
+        <option value="" {% if not contract %}selected{% endif %}>all</option>
+        {% for option in ["Month-to-month", "One year", "Two year"] %}
+        <option value="{{ option }}" {% if contract == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+      <label for="limit">ROWS</label>
+      <select id="limit" name="limit">
+        {% for option in [25, 50, 100, 250] %}
+        <option value="{{ option }}" {% if limit == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <table class="grid" data-keys="rows">
+      <thead>
+        <tr>
+          <th scope="col" class="num">#</th>
+          <th scope="col">CUSTOMER</th>
+          <th scope="col" class="num">P(CHURN)</th>
+          <th scope="col" class="num">MONTHLY $</th>
+          <th scope="col" class="num">TENURE MO</th>
+          <th scope="col">CONTRACT</th>
+          <th scope="col">INTERNET</th>
+        </tr>
+      </thead>
+      <tbody id="book-rows">
+        {% include "_book_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+  <aside class="pane" id="detail" aria-live="polite">
+    <p class="dim">Select a row and press Enter to see why the model flags that customer.</p>
+  </aside>
+</section>
+{% endblock %}

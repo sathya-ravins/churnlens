@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}churnlens{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='terminal.css') }}">
+  <script src="{{ url_for('static', path='htmx-2.0.11.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='keys.js') }}" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="brand">CHURNLENS</span>
+    <nav aria-label="Pages">
+      <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}><kbd>b</kbd> BOOK</a>
+      <a href="/planner" {% if request.url.path == '/planner' %}aria-current="page"{% endif %}><kbd>p</kbd> PLANNER</a>
+      <a href="/drift" {% if request.url.path == '/drift' %}aria-current="page"{% endif %}><kbd>d</kbd> DRIFT</a>
+    </nav>
+    <span class="model">{{ model_label }}</span>
+  </header>
+  <main>
+    {% block main %}{% endblock %}
+  </main>
+  <footer class="bar keys">
+    <span><kbd>j</kbd>/<kbd>k</kbd> row</span>
+    <span><kbd>Enter</kbd> explain</span>
+    <span><kbd>/</kbd> filter</span>
+    <span><kbd>b</kbd> <kbd>p</kbd> <kbd>d</kbd> pages</span>
+  </footer>
+</body>
+</html>
