@@ -77,4 +77,5 @@ results:
   - {metric: "Knapsack vs highest-risk-first, 1,409 test customers, default terms", value: "0 to 7% more expected net saving across budgets of $250 to $40,000; all solves optimal in under 0.03 s", source: "docs/results/planner.md"}
   - {metric: "Drift memos on three synthetic weeks", value: "unchanged week: no action; fibre price +15%: monthly_charges flagged (0.202 vs 0.1), watch; 40% of contracts to month-to-month: contract flagged (0.139), watch", source: "docs/results/drift.md"}
   - {metric: "Tests and coverage", value: "66 passed, 92% of lines", source: "local pytest run, 2026-12-11"}
+  - {metric: "Container image scan (trivy, HIGH/CRITICAL, fixable)", value: "0 findings after adding apt-get upgrade; the first CI scan found 16 HIGH in Debian base packages", source: "CI image job, 2026-12-11"}
   - {metric: "Terraform", value: "fmt, validate, tflint and trivy clean after two fixes (open HTTPS egress, RDS logs off); not applied", source: "local run 2026-12-11 and CI terraform workflow"}
