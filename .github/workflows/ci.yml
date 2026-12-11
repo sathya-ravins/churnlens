@@ -61,3 +61,18 @@ jobs:
 
       - name: style check
         run: bash tools/style-check.sh
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t churnlens:${{ github.sha }} .
+      # The image must at least import the service with its native libraries (libgomp).
+      - run: docker run --rm churnlens:${{ github.sha }} python -c "import churnlens.serving, lightgbm, shap"
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: churnlens:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

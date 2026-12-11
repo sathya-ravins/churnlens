@@ -23,13 +23,13 @@ from evidently.presets import DataDriftPreset
 from sklearn.metrics import average_precision_score
 from sklearn.pipeline import Pipeline
 
-from churnlens.data import CATEGORIES, ID_COLUMN, NUMERIC_COLUMNS, TARGET, parse_raw
+from churnlens.data import CATEGORIES, ID_COLUMN, NUMERIC_COLUMNS, TARGET, local_copy, parse_raw
 from churnlens.train import (
     CHAMPION,
-    DEFAULT_TRACKING_URI,
     MODEL_NAME,
     REFERENCE_ARTIFACT,
     champion_uri,
+    tracking_uri_from_env,
 )
 
 PREDICTION = "churn_probability"
@@ -330,15 +330,18 @@ def latest_memo(folder: Path) -> Memo | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--current", type=Path, required=True, help="CSV in the source layout")
+    parser.add_argument(
+        "--current", required=True, help="CSV in the source layout: a path or an s3:// URI"
+    )
     parser.add_argument("--out", type=Path, default=Path("reports"))
     parser.add_argument("--week", default=date.today().isoformat())
-    parser.add_argument("--tracking-uri", default=DEFAULT_TRACKING_URI)
+    parser.add_argument("--tracking-uri", default=tracking_uri_from_env())
     args = parser.parse_args()
 
     mlflow.set_tracking_uri(args.tracking_uri)
     champion = load_champion()
-    current = parse_raw(pd.read_csv(args.current, dtype={"TotalCharges": str, "customerID": str}))
+    current_path = local_copy(args.current)
+    current = parse_raw(pd.read_csv(current_path, dtype={"TotalCharges": str, "customerID": str}))
     result = measure_drift(champion.reference, current, champion.model, champion.test_pr_auc)
     memo = write_memo(result, args.week)
     path = save_memo(memo, result, args.out)

@@ -1,0 +1,10 @@
+.git
+.venv
+data
+mlruns
+mlflow.db
+reports
+docs
+tests
+infra
+.claude

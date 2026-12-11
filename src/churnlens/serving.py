@@ -22,11 +22,11 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sklearn.pipeline import Pipeline
 
-from churnlens.data import DEFAULT_RAW_PATH, ID_COLUMN, customer_schema, parse_raw
+from churnlens.data import DEFAULT_RAW_PATH, ID_COLUMN, customer_schema, local_copy, parse_raw
 from churnlens.drift import latest_memo
 from churnlens.explain import Explainer, Reason
 from churnlens.planner import OfferTerms, Plan, plan_by_risk, plan_contacts
-from churnlens.train import CHAMPION, DEFAULT_TRACKING_URI, MODEL_NAME, champion_uri
+from churnlens.train import CHAMPION, MODEL_NAME, champion_uri, tracking_uri_from_env
 
 PACKAGE_DIR = Path(__file__).parent
 MAX_BATCH = 1000
@@ -262,9 +262,9 @@ def load_book(path: Path) -> pd.DataFrame:
 
 
 def app_from_env() -> FastAPI:
-    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI))
+    mlflow.set_tracking_uri(tracking_uri_from_env())
     model = mlflow.sklearn.load_model(champion_uri())
-    book = load_book(Path(os.environ.get("CHURNLENS_BOOK", str(DEFAULT_RAW_PATH))))
+    book = load_book(local_copy(os.environ.get("CHURNLENS_BOOK", str(DEFAULT_RAW_PATH))))
     version = mlflow.MlflowClient().get_model_version_by_alias(MODEL_NAME, CHAMPION).version
     reports = Path(os.environ.get("CHURNLENS_REPORTS", "reports"))
     return create_app(model, book, model_label=f"churnlens v{version}", reports=reports)

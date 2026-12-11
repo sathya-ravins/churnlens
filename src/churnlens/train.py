@@ -8,10 +8,12 @@ test split is scored once per model for the report and plays no part in the choi
 
 import argparse
 import json
+import os
 import tempfile
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import mlflow
 import pandas as pd
@@ -154,6 +156,24 @@ def train_and_register(
         champion_version=str(version.version),
         candidates=candidates,
     )
+
+
+def tracking_uri_from_env() -> str:
+    """MLflow store for the service and the drift job.
+
+    Locally this is the SQLite file. In AWS the store is RDS PostgreSQL, and the password
+    arrives as its own variable from Secrets Manager, so the URI is assembled here rather
+    than stored anywhere whole.
+    """
+    if explicit := os.environ.get("MLFLOW_TRACKING_URI"):
+        return explicit
+    host = os.environ.get("CHURNLENS_DB_HOST")
+    if not host:
+        return DEFAULT_TRACKING_URI
+    user = quote(os.environ["CHURNLENS_DB_USER"], safe="")
+    password = quote(os.environ["CHURNLENS_DB_PASSWORD"], safe="")
+    database = os.environ.get("CHURNLENS_DB_NAME", "mlflow")
+    return f"postgresql+psycopg://{user}:{password}@{host}:5432/{database}?sslmode=require"
 
 
 def champion_uri() -> str:

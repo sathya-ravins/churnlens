@@ -25,3 +25,5 @@ mlflow.db
 data/current/
 .claude/
 reports/
+terraform.tfvars
+.terraform.lock.hcl

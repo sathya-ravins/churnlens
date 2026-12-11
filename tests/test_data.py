@@ -1,8 +1,10 @@
+from pathlib import Path
+
 import pandas as pd
 import pandera.errors
 import pytest
 
-from churnlens.data import FEATURE_COLUMNS, ID_COLUMN, TARGET, parse_raw
+from churnlens.data import FEATURE_COLUMNS, ID_COLUMN, TARGET, local_copy, parse_raw
 
 
 def test_parse_renames_and_types(raw_rows: pd.DataFrame) -> None:
@@ -65,3 +67,12 @@ def test_full_dataset_passes(customers: pd.DataFrame) -> None:
     assert len(customers) == 7043
     assert customers["total_charges"].isna().sum() == 11
     assert customers[TARGET].mean() == pytest.approx(0.2654, abs=1e-4)
+
+
+def test_local_copy_passes_paths_through_and_fetches_uris(tmp_path: Path) -> None:
+    source = tmp_path / "week.csv"
+    source.write_text("a,b\n1,2\n")
+
+    assert local_copy(str(source)) == source
+    fetched = local_copy(source.as_uri())
+    assert fetched.read_text() == "a,b\n1,2\n"

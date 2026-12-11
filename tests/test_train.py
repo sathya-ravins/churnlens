@@ -10,6 +10,7 @@ from churnlens.train import (
     REFERENCE_ARTIFACT,
     TrainingReport,
     champion_uri,
+    tracking_uri_from_env,
 )
 
 
@@ -55,3 +56,19 @@ def test_run_keeps_its_training_rows_for_drift(
     # Train + valid is 80% of the rows; ids are dropped because drift ignores them.
     assert len(reference) == pytest.approx(0.8 * len(customers), abs=2)
     assert ID_COLUMN not in reference
+
+
+def test_tracking_uri_prefers_explicit_then_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ["MLFLOW_TRACKING_URI", "CHURNLENS_DB_HOST"]:
+        monkeypatch.delenv(name, raising=False)
+    assert tracking_uri_from_env() == "sqlite:///mlflow.db"
+
+    monkeypatch.setenv("CHURNLENS_DB_HOST", "db.internal")
+    monkeypatch.setenv("CHURNLENS_DB_USER", "mlflow")
+    monkeypatch.setenv("CHURNLENS_DB_PASSWORD", "p@ss/word")
+    assert tracking_uri_from_env() == (
+        "postgresql+psycopg://mlflow:p%40ss%2Fword@db.internal:5432/mlflow?sslmode=require"
+    )
+
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "http://mlflow:5000")
+    assert tracking_uri_from_env() == "http://mlflow:5000"

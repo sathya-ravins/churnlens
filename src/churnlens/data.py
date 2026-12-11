@@ -125,6 +125,19 @@ def parse_raw(raw: pd.DataFrame) -> pd.DataFrame:
     return customer_schema.validate(frame, lazy=True)
 
 
+def local_copy(location: str) -> Path:
+    """A local path for a file given as a path or as any URI MLflow can fetch (s3://...).
+
+    The service and the drift job read their inputs this way, so the same code runs on
+    a laptop and in AWS, where the files live in the artifact bucket.
+    """
+    if "://" not in location:
+        return Path(location)
+    import mlflow  # only needed for remote files; keeps the data module light
+
+    return Path(mlflow.artifacts.download_artifacts(artifact_uri=location))
+
+
 def load_customers(path: Path = DEFAULT_RAW_PATH) -> pd.DataFrame:
     """Read the raw CSV. Raises pandera's SchemaErrors listing every failed check."""
     raw = pd.read_csv(path, dtype={"TotalCharges": str, "customerID": str})
