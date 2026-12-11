@@ -1,0 +1,184 @@
+{
+  "memo": {
+    "week": "simulated-stable",
+    "action": "no action",
+    "headline": "No input moved beyond its threshold this week. Recommendation: no action.",
+    "paragraphs": [
+      "This week's 1,409 customers were compared with the 5,634 customers the model was trained on.",
+      "Predicted churn is stable: the average predicted probability is 26.2% against 26.6% at training time.",
+      "Outcomes are known for these customers: PR-AUC is 0.686 against 0.668 on held-out customers at training time (+0.018).",
+      "No action needed. Keep the current model and check again next week."
+    ],
+    "shifted": []
+  },
+  "statistics": {
+    "reference_rows": 5634,
+    "current_rows": 1409,
+    "columns": [
+      {
+        "column": "gender",
+        "method": "Jensen-Shannon distance",
+        "score": 0.024724032501621255,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"Female\" rose from 49.0% to 52.5%"
+      },
+      {
+        "column": "has_partner",
+        "method": "Jensen-Shannon distance",
+        "score": 0.00414718081845083,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"Yes\" rose from 48.1% to 48.7%"
+      },
+      {
+        "column": "has_dependents",
+        "method": "Jensen-Shannon distance",
+        "score": 0.014603937949594437,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"No\" rose from 70.1% to 72.0%"
+      },
+      {
+        "column": "phone_service",
+        "method": "Jensen-Shannon distance",
+        "score": 0.015087491234190568,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"No\" rose from 9.6% to 10.9%"
+      },
+      {
+        "column": "multiple_lines",
+        "method": "Jensen-Shannon distance",
+        "score": 0.02862465105198899,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"Yes\" fell from 42.6% to 38.8%"
+      },
+      {
+        "column": "internet_service",
+        "method": "Jensen-Shannon distance",
+        "score": 0.013206816826807756,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"DSL\" rose from 34.4% to 36.2%"
+      },
+      {
+        "column": "online_security",
+        "method": "Jensen-Shannon distance",
+        "score": 0.01367978513430079,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"No\" rose from 49.4% to 51.4%"
+      },
+      {
+        "column": "online_backup",
+        "method": "Jensen-Shannon distance",
+        "score": 0.017476788235890373,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"No\" rose from 43.6% to 46.1%"
+      },
+      {
+        "column": "device_protection",
+        "method": "Jensen-Shannon distance",
+        "score": 0.007548116822021517,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"No internet service\" fell from 21.7% to 20.9%"
+      },
+      {
+        "column": "tech_support",
+        "method": "Jensen-Shannon distance",
+        "score": 0.007243194899210168,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"No internet service\" fell from 21.7% to 20.9%"
+      },
+      {
+        "column": "streaming_tv",
+        "method": "Jensen-Shannon distance",
+        "score": 0.014224002776255762,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"Yes\" rose from 38.1% to 40.0%"
+      },
+      {
+        "column": "streaming_movies",
+        "method": "Jensen-Shannon distance",
+        "score": 0.011157855511014966,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"Yes\" rose from 38.4% to 39.9%"
+      },
+      {
+        "column": "contract",
+        "method": "Jensen-Shannon distance",
+        "score": 0.007592074238567459,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"Two year\" fell from 24.2% to 23.3%"
+      },
+      {
+        "column": "paperless_billing",
+        "method": "Jensen-Shannon distance",
+        "score": 0.00499604637522017,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"No\" rose from 40.8% to 41.4%"
+      },
+      {
+        "column": "payment_method",
+        "method": "Jensen-Shannon distance",
+        "score": 0.024137108752562975,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "share of \"Mailed check\" rose from 22.8% to 24.8%"
+      },
+      {
+        "column": "senior_citizen",
+        "method": "Jensen-Shannon distance",
+        "score": 0.011924000081181932,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "mean fell from 0.16 to 0.15 (-7.5%)"
+      },
+      {
+        "column": "tenure_months",
+        "method": "Wasserstein distance (normed)",
+        "score": 0.021894069396781676,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "mean rose from 32.37 to 32.78 (+1.3%)"
+      },
+      {
+        "column": "monthly_charges",
+        "method": "Wasserstein distance (normed)",
+        "score": 0.016199304579502694,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "mean fell from 64.71 to 64.52 (-0.3%)"
+      },
+      {
+        "column": "total_charges",
+        "method": "Wasserstein distance (normed)",
+        "score": 0.025707512927052607,
+        "threshold": 0.1,
+        "drifted": false,
+        "change": "mean rose from 2,280.26 to 2,311.50 (+1.4%)"
+      }
+    ],
+    "prediction": {
+      "column": "churn_probability",
+      "method": "Wasserstein distance (normed)",
+      "score": 0.03646219470021305,
+      "threshold": 0.1,
+      "drifted": false,
+      "change": "mean fell from 0.27 to 0.26 (-1.3%)"
+    },
+    "reference_mean_probability": 0.265876738070546,
+    "current_mean_probability": 0.2624659108131655,
+    "reference_pr_auc": 0.6676055187430905,
+    "current_pr_auc": 0.6860418596987766
+  }
+}

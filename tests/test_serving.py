@@ -1,3 +1,6 @@
+import json
+from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -8,6 +11,7 @@ from fastapi.testclient import TestClient
 from sklearn.pipeline import Pipeline
 
 from churnlens.data import ID_COLUMN, TARGET
+from churnlens.drift import Memo
 from churnlens.explain import Explainer
 from churnlens.model import baseline_pipeline, features_and_label, lightgbm_pipeline
 from churnlens.serving import MAX_BATCH, create_app
@@ -25,8 +29,13 @@ def book(customers: pd.DataFrame) -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
-def app(lightgbm_model: Pipeline, book: pd.DataFrame) -> FastAPI:
-    return create_app(lightgbm_model, book, model_label="test-model")
+def reports(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("reports")
+
+
+@pytest.fixture(scope="module")
+def app(lightgbm_model: Pipeline, book: pd.DataFrame, reports: Path) -> FastAPI:
+    return create_app(lightgbm_model, book, model_label="test-model", reports=reports)
 
 
 @pytest.fixture
@@ -177,3 +186,22 @@ def test_contact_list_downloads_as_csv(client: TestClient) -> None:
     assert lines[0].startswith("customer_id,churn_probability")
     spend = sum(float(line.split(",")[3]) for line in lines[1:])
     assert spend <= 300
+
+
+def test_drift_page_shows_the_latest_memo(client: TestClient, reports: Path) -> None:
+    assert "No memo yet" in client.get("/drift").text
+
+    memo = Memo(
+        week="2026-12-07",
+        action="watch",
+        headline="1 of 19 inputs shifted this week. Recommendation: watch.",
+        paragraphs=["The largest shifts: contract: share rose."],
+        shifted=[
+            {"column": "contract", "change": "share rose", "score": "0.139", "threshold": "0.100"}
+        ],
+    )
+    (reports / "drift-2026-12-07.json").write_text(json.dumps({"memo": asdict(memo)}))
+
+    page = client.get("/drift").text
+    assert "ACTION: WATCH" in page
+    assert "0.139" in page

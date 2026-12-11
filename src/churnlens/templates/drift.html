@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Drift · churnlens{% endblock %}
+{% block main %}
+<section class="pane memo">
+  {% if memo %}
+  <h1>DRIFT MEMO <span class="dim">week of {{ memo.week }}</span></h1>
+  <p class="action action-{{ memo.action|replace(' ', '-') }}">ACTION: {{ memo.action|upper }}</p>
+  <p><strong>{{ memo.headline }}</strong></p>
+  {% for paragraph in memo.paragraphs %}
+  <p>{{ paragraph }}</p>
+  {% endfor %}
+  {% if memo.shifted %}
+  <table class="grid compact">
+    <thead>
+      <tr>
+        <th scope="col">COLUMN</th>
+        <th scope="col">WHAT CHANGED</th>
+        <th scope="col" class="num">DRIFT SCORE</th>
+        <th scope="col" class="num">THRESHOLD</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in memo.shifted %}
+      <tr>
+        <td>{{ row.column }}</td>
+        <td>{{ row.change }}</td>
+        <td class="num">{{ row.score }}</td>
+        <td class="num">{{ row.threshold }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% else %}
+  <h1>DRIFT MEMO</h1>
+  <p class="dim">No memo yet. Run <code>python -m churnlens.drift --current &lt;week.csv&gt;</code> to write one.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -75,3 +75,9 @@ button { cursor: pointer; font-weight: 700; }
 .grid tbody tr:focus-visible { outline-offset: -2px; background: #2a2418; }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.memo { max-width: 90ch; }
+.memo p { max-width: 80ch; }
+.action { font-weight: 700; letter-spacing: 0.06em; }
+.action-investigate, .action-retrain { color: var(--hot); }
+.action-no-action { color: var(--cool); }

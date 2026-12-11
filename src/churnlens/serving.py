@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from sklearn.pipeline import Pipeline
 
 from churnlens.data import DEFAULT_RAW_PATH, ID_COLUMN, customer_schema, parse_raw
+from churnlens.drift import latest_memo
 from churnlens.explain import Explainer, Reason
 from churnlens.planner import OfferTerms, Plan, plan_by_risk, plan_contacts
 from churnlens.train import CHAMPION, DEFAULT_TRACKING_URI, MODEL_NAME, champion_uri
@@ -120,8 +121,11 @@ def _reasons_out(reasons: list[Reason]) -> list[ReasonOut]:
     return [ReasonOut(feature=r.feature, value=r.value, log_odds=r.log_odds) for r in reasons]
 
 
-def create_app(model: Pipeline, book: pd.DataFrame, model_label: str) -> FastAPI:
-    """Build the app around an already-loaded model and an unlabelled customer book."""
+def create_app(
+    model: Pipeline, book: pd.DataFrame, model_label: str, reports: Path = Path("reports")
+) -> FastAPI:
+    """Build the app around an already-loaded model and an unlabelled customer book.
+    reports is the folder the weekly drift job writes its memos to."""
     app = FastAPI(title="churnlens", docs_url="/api/docs", redoc_url=None)
     app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
@@ -243,6 +247,11 @@ def create_app(model: Pipeline, book: pd.DataFrame, model_label: str) -> FastAPI
     def planner_update(request: Request, form: Annotated[PlanRequest, Form()]) -> HTMLResponse:
         return templates.TemplateResponse(request, "_plan.html", plan_context(form))
 
+    @app.get("/drift", response_class=HTMLResponse)
+    def drift_page(request: Request) -> HTMLResponse:
+        context = {"memo": latest_memo(reports), "model_label": model_label}
+        return templates.TemplateResponse(request, "drift.html", context)
+
     return app
 
 
@@ -257,4 +266,5 @@ def app_from_env() -> FastAPI:
     model = mlflow.sklearn.load_model(champion_uri())
     book = load_book(Path(os.environ.get("CHURNLENS_BOOK", str(DEFAULT_RAW_PATH))))
     version = mlflow.MlflowClient().get_model_version_by_alias(MODEL_NAME, CHAMPION).version
-    return create_app(model, book, model_label=f"churnlens v{version}")
+    reports = Path(os.environ.get("CHURNLENS_REPORTS", "reports"))
+    return create_app(model, book, model_label=f"churnlens v{version}", reports=reports)
