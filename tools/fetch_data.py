@@ -12,7 +12,9 @@ def main() -> int:
     if DEFAULT_RAW_PATH.exists():
         print(f"{DEFAULT_RAW_PATH} already present")
         return 0
-    with urllib.request.urlopen(RAW_URL, timeout=60) as response:
+    # RAW_URL is a fixed https constant, never user input, so the file:// concern behind
+    # Semgrep's dynamic-urllib-use-detected rule does not apply.
+    with urllib.request.urlopen(RAW_URL, timeout=60) as response:  # nosemgrep
         body: bytes = response.read()
     digest = hashlib.sha256(body).hexdigest()
     if digest != RAW_SHA256:
