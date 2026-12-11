@@ -27,8 +27,10 @@ service itself (not priced exactly; check before revisiting).
 - Rough monthly cost in eu-west-2, from list prices, not measured: App Runner with one
   provisioned 1 vCPU / 2 GB instance is the largest part, the micro database next.
   Check the AWS Pricing Calculator before applying.
-- The service and database need private subnets with outbound access (NAT or VPC
-  endpoints) for S3 and Secrets Manager; Terraform takes existing subnets as input
-  rather than building a VPC.
+- Terraform takes an existing VPC's private subnets and route tables rather than
+  building a VPC. It adds an S3 gateway endpoint to those route tables, and the
+  connector's only egress is Postgres to the database and HTTPS to S3's prefix list.
+  App Runner fetches the database secret outside the VPC, so no Secrets Manager
+  route is needed. The first version allowed HTTPS to anywhere; trivy flagged it.
 - The weekly drift job is not in Terraform yet. The natural next step is an ECS
   Fargate task from the same image on an EventBridge schedule, writing memos to S3.

@@ -104,7 +104,7 @@ KMS-encrypted S3 bucket for models and the customer book, ECR, and a budget aler
 validated in CI.
 
 ```bash
-cd infra && cp terraform.tfvars.example terraform.tfvars   # VPC, subnets, image tag, email
+cd infra && cp terraform.tfvars.example terraform.tfvars   # VPC, subnets, route tables, image tag, email
 terraform init && terraform plan
 ```
 

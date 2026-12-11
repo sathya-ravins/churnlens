@@ -36,6 +36,11 @@ variable "private_subnet_ids" {
   }
 }
 
+variable "private_route_table_ids" {
+  description = "Route tables of the private subnets; the S3 gateway endpoint is added to them."
+  type        = list(string)
+}
+
 variable "image_tag" {
   description = "Tag of the churnlens image in ECR to run (tags are immutable)."
   type        = string

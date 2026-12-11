@@ -63,4 +63,5 @@ resource "aws_db_instance" "mlflow" {
 
   performance_insights_enabled    = true
   performance_insights_kms_key_id = aws_kms_key.data.arn
+  enabled_cloudwatch_logs_exports = ["postgresql"]
 }

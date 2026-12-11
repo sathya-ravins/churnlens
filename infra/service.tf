@@ -15,13 +15,23 @@ resource "aws_vpc_security_group_egress_rule" "app_to_database" {
   description                  = "Postgres to the MLflow database"
 }
 
-resource "aws_vpc_security_group_egress_rule" "app_to_https" {
+# S3 is reached through a gateway endpoint, so egress can be limited to S3's prefix list
+# instead of the whole internet. App Runner fetches the database secret itself, outside
+# the VPC, so no Secrets Manager route is needed here.
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = var.vpc_id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = var.private_route_table_ids
+}
+
+resource "aws_vpc_security_group_egress_rule" "app_to_s3" {
   security_group_id = aws_security_group.app_connector.id
-  cidr_ipv4         = "0.0.0.0/0"
+  prefix_list_id    = aws_vpc_endpoint.s3.prefix_list_id
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
-  description       = "HTTPS to S3 and other AWS APIs"
+  description       = "HTTPS to S3 through the gateway endpoint"
 }
 
 resource "aws_apprunner_vpc_connector" "app" {
